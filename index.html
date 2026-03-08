@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WBC 2026 C組晉級模擬器</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Noto+Sans+TC:wght@400;700;900&family=JetBrains+Mono:wght@600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #07090f;
+    --s1: #0e1520;
+    --s2: #131d2e;
+    --s3: #0a1220;
+    --border: #1c3354;
+    --accent: #00d4ff;
+    --accent2: #ff6b35;
+    --gold: #ffd700;
+    --green: #00e676;
+    --red: #ff4455;
+    --yellow: #ffe600;
+    --text: #ddeeff;
+    --muted: #4a7090;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: 'Noto Sans TC', sans-serif; min-height: 100vh; }
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image: linear-gradient(rgba(0,212,255,0.022) 1px, transparent 1px), linear-gradient(90deg, rgba(0,212,255,0.022) 1px, transparent 1px);
+    background-size: 48px 48px;
+    pointer-events: none; z-index: 0;
+  }
+  .wrap { position: relative; z-index: 1; max-width: 980px; margin: 0 auto; padding: 24px 16px 80px; }
+
+  /* HEADER */
+  header { text-align: center; padding: 36px 0 28px; }
+  .hbadge { display: inline-block; background: linear-gradient(90deg,var(--accent),#0077ff); color:#000; font-family:'Bebas Neue',sans-serif; font-size:10px; letter-spacing:3px; padding:4px 18px; border-radius:2px; margin-bottom:14px; }
+  h1 { font-family:'Bebas Neue',sans-serif; font-size:clamp(2.2rem,8vw,4.4rem); letter-spacing:5px; background:linear-gradient(130deg,#fff 0%,var(--accent) 55%,#0055ff 100%); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; line-height:1.1; }
+  .hsub { color:var(--muted); font-size:0.78rem; margin-top:8px; letter-spacing:1px; }
+
+  /* RULE BOX */
+  .rule-box { background:var(--s1); border:1px solid rgba(0,212,255,0.2); border-radius:10px; padding:18px 20px; margin-bottom:8px; }
+  .rule-title { font-family:'Bebas Neue',sans-serif; font-size:1.1rem; letter-spacing:2px; color:var(--accent); margin-bottom:12px; }
+  .rule-list { list-style:none; display:flex; flex-direction:column; gap:7px; }
+  .rule-list li { display:flex; align-items:flex-start; gap:10px; font-size:0.8rem; line-height:1.5; }
+  .rule-num { background:var(--accent); color:#000; font-family:'Bebas Neue',sans-serif; font-size:0.9rem; width:22px; height:22px; border-radius:50%; display:flex; align-items:center; justify-content:center; flex-shrink:0; margin-top:1px; }
+  .rule-key { color:#fff; font-weight:700; }
+  .rule-note { color:var(--muted); font-size:0.72rem; margin-top:3px; }
+
+  /* SECTION */
+  .stitle { font-family:'Bebas Neue',sans-serif; font-size:1.3rem; letter-spacing:3px; color:var(--accent); border-left:3px solid var(--accent); padding-left:12px; margin:30px 0 13px; }
+
+  /* STANDINGS TABLE */
+  .tbl { background:var(--s1); border:1px solid var(--border); border-radius:10px; overflow:hidden; }
+  .tbl-head {
+    display:grid;
+    grid-template-columns: 34px 1fr 46px 46px 54px 54px 56px 72px 90px;
+    padding:10px 14px; background:var(--s2); border-bottom:1px solid var(--border);
+    font-size:0.62rem; color:var(--muted); letter-spacing:1.5px; text-transform:uppercase; gap:4px; align-items:center;
+  }
+  .tbl-row {
+    display:grid;
+    grid-template-columns: 34px 1fr 46px 46px 54px 54px 56px 72px 90px;
+    padding:12px 14px; border-bottom:1px solid rgba(28,51,84,0.45);
+    align-items:center; gap:4px; transition:background 0.2s;
+  }
+  .tbl-row:hover { background:var(--s2); }
+  .tbl-row:last-child { border-bottom:none; }
+  .rk { font-family:'Bebas Neue',sans-serif; font-size:1.2rem; color:var(--muted); text-align:center; }
+  .rk.top { color:var(--gold); }
+  .tc { display:flex; align-items:center; gap:8px; font-weight:700; font-size:0.92rem; }
+  .fl { font-size:1.15rem; }
+  .sc { text-align:center; font-family:'JetBrains Mono',monospace; font-size:0.78rem; }
+  .sc.w { color:var(--green); } .sc.l { color:var(--red); }
+  .rat { text-align:center; font-family:'JetBrains Mono',monospace; font-size:0.78rem; font-weight:700; color:var(--accent); }
+  .st { text-align:center; }
+  .pill { display:inline-block; font-size:0.58rem; padding:3px 7px; border-radius:3px; letter-spacing:0.5px; font-weight:700; }
+  .p-ok   { background:rgba(0,230,118,0.1);  color:var(--green); border:1px solid rgba(0,230,118,0.25); }
+  .p-mb   { background:rgba(255,230,0,0.1);   color:var(--yellow);border:1px solid rgba(255,230,0,0.25); }
+  .p-out  { background:rgba(255,68,85,0.08);  color:var(--red);   border:1px solid rgba(255,68,85,0.2); }
+
+  /* RESULTS */
+  .rgrid { display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:11px; }
+  .rc { background:var(--s1); border:1px solid var(--border); border-radius:8px; padding:13px 15px; }
+  .rc.up { border-color:rgba(0,212,255,0.22); background:rgba(0,212,255,0.04); }
+  .rmeta { font-size:0.58rem; color:var(--muted); letter-spacing:1px; text-transform:uppercase; margin-bottom:9px; }
+  .rteams { display:flex; align-items:center; justify-content:space-between; }
+  .rteam { flex:1; text-align:center; }
+  .rflag { font-size:1.55rem; display:block; }
+  .rname { font-size:0.68rem; color:var(--muted); margin:2px 0 4px; }
+  .rscore { font-family:'Bebas Neue',sans-serif; font-size:1.9rem; line-height:1; }
+  .rscore.w { color:#fff; } .rscore.l { color:var(--muted); }
+  .rvs { font-family:'Bebas Neue',sans-serif; font-size:0.82rem; color:var(--muted); }
+  .rbot { margin-top:9px; text-align:center; }
+  .pdone { display:inline-block; padding:2px 9px; border-radius:20px; font-size:0.58rem; letter-spacing:1px; background:rgba(74,112,144,0.18); color:var(--muted); }
+  .pup   { display:inline-block; padding:2px 9px; border-radius:20px; font-size:0.58rem; letter-spacing:1px; background:rgba(0,212,255,0.1); color:var(--accent); animation:blink 2s infinite; }
+  @keyframes blink { 0%,100%{opacity:1}50%{opacity:0.35} }
+
+  /* SIMULATOR */
+  .simcard { background:var(--s1); border:1px solid var(--accent); border-radius:12px; padding:24px; position:relative; overflow:hidden; }
+  .simcard::before { content:''; position:absolute; top:0;left:0;right:0; height:2px; background:linear-gradient(90deg,transparent,var(--accent),var(--accent2),transparent); }
+
+  .simtop { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; margin-bottom:20px; }
+  .simttl { font-family:'Bebas Neue',sans-serif; font-size:1.45rem; letter-spacing:2px; }
+  .simnote { font-size:0.7rem; color:var(--muted); max-width:280px; line-height:1.5; }
+
+  /* Assumption toggles */
+  .assume-row { display:flex; gap:10px; flex-wrap:wrap; margin-bottom:18px; }
+  .assume-item { background:var(--s2); border:1px solid var(--border); border-radius:6px; padding:10px 14px; flex:1; min-width:220px; }
+  .assume-label { font-size:0.62rem; color:var(--muted); letter-spacing:1px; text-transform:uppercase; margin-bottom:8px; }
+  .assume-teams { font-size:0.85rem; font-weight:700; margin-bottom:8px; }
+  .assume-ctrl { display:flex; gap:6px; }
+  .abtn { flex:1; padding:6px 4px; border-radius:4px; border:1px solid var(--border); background:var(--s3); color:var(--muted); font-size:0.7rem; cursor:pointer; transition:all 0.15s; font-family:'Noto Sans TC',sans-serif; }
+  .abtn.active-jpn { background:rgba(255,50,50,0.12); color:#ff8888; border-color:rgba(255,50,50,0.3); }
+  .abtn.active-aus { background:rgba(255,200,50,0.12); color:#ffcc55; border-color:rgba(255,200,50,0.3); }
+
+  .score-row { display:grid; grid-template-columns:1fr auto 1fr; gap:14px; align-items:center; margin-bottom:20px; }
+  .scoreteam { background:var(--s2); border:1px solid var(--border); border-radius:8px; padding:15px 12px; text-align:center; }
+  .stflag { font-size:1.7rem; display:block; margin-bottom:5px; }
+  .stname { font-size:0.95rem; font-weight:900; margin-bottom:11px; }
+  .sctrl { display:flex; align-items:center; justify-content:center; gap:9px; }
+  .sbtn { width:33px;height:33px;border-radius:50%;border:1px solid var(--border);background:var(--s1);color:var(--text);font-size:1.1rem;cursor:pointer;transition:all 0.15s;display:flex;align-items:center;justify-content:center; }
+  .sbtn:hover { background:var(--accent);color:#000;border-color:var(--accent); }
+  .snum { font-family:'Bebas Neue',sans-serif;font-size:2.8rem;min-width:50px;text-align:center;color:#fff;line-height:1; }
+  .vsmid { font-family:'Bebas Neue',sans-serif;font-size:1.2rem;color:var(--muted);text-align:center; }
+
+  /* RESULT PANEL */
+  .rpanel { background:var(--s2); border:1px solid var(--border); border-radius:8px; padding:16px; }
+  .rptitle { font-size:0.62rem;color:var(--muted);letter-spacing:2px;text-transform:uppercase;margin-bottom:12px; }
+  .rprow { display:flex;align-items:center;gap:11px;padding:10px 13px;border-radius:6px;margin-bottom:7px;border:1px solid transparent;transition:all 0.35s; }
+  .rprow:last-child{margin-bottom:0;}
+  .rprow.adv { background:rgba(0,230,118,0.06);border-color:rgba(0,230,118,0.17); }
+  .rprow.out { background:rgba(255,68,85,0.04);border-color:rgba(255,68,85,0.1);opacity:0.6; }
+  .rppos { font-family:'Bebas Neue',sans-serif;font-size:1.4rem;width:26px;text-align:center;color:var(--muted); }
+  .rppos.top{color:var(--gold);}
+  .rpflag{font-size:1.1rem;}
+  .rpname{font-weight:700;font-size:0.88rem;flex:1;}
+  .rpwl{font-family:'JetBrains Mono',monospace;font-size:0.72rem;color:var(--muted);white-space:nowrap;min-width:54px;}
+  .rprat{font-family:'JetBrains Mono',monospace;font-size:0.72rem;color:var(--accent);min-width:78px;text-align:right;}
+  .rpbadge{font-size:0.58rem;padding:2px 8px;border-radius:3px;font-weight:700;white-space:nowrap;}
+  .rpbadge.ok{background:rgba(0,230,118,0.14);color:var(--green);border:1px solid rgba(0,230,118,0.28);}
+  .rpbadge.no{background:rgba(255,68,85,0.09);color:var(--red);border:1px solid rgba(255,68,85,0.2);}
+
+  /* TIEBREAK DETAIL */
+  .tbdetail { margin-top:12px; background:var(--s3); border:1px solid rgba(0,212,255,0.12); border-radius:6px; padding:14px; font-size:0.75rem; line-height:1.75; color:#9bbdd0; }
+  .tbdetail strong { color:var(--accent); }
+  .tbdetail .warn { color:var(--yellow); }
+  .tbdetail .good { color:var(--green); }
+  .tbdetail .bad { color:var(--red); }
+
+  /* TIEBREAK TABLE */
+  .tbtbl { width:100%; border-collapse:collapse; font-size:0.72rem; margin-top:8px; }
+  .tbtbl th { color:var(--muted); font-weight:400; letter-spacing:1px; text-transform:uppercase; padding:4px 8px; border-bottom:1px solid var(--border); text-align:center; }
+  .tbtbl td { padding:5px 8px; text-align:center; border-bottom:1px solid rgba(28,51,84,0.3); font-family:'JetBrains Mono',monospace; }
+  .tbtbl tr:last-child td { border-bottom:none; }
+  .tbtbl .hi { color:#fff; font-weight:700; }
+  .tbtbl .lo { color:var(--muted); }
+  .tbtbl .best { color:var(--green); }
+  .tbtbl .worst { color:var(--red); }
+
+  @media(max-width:600px){
+    .tbl-head,.tbl-row{ grid-template-columns:26px 1fr 38px 38px 42px 42px 48px 60px 68px; font-size:0.56rem; padding:9px 8px; gap:2px; }
+    .score-row { grid-template-columns:1fr auto 1fr; gap:8px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="hbadge">LIVE · POOL C · TOKYO DOME · 2026</div>
+  <h1>WBC 2026 C組<br>晉級模擬器</h1>
+  <p class="hsub">澳洲 · 捷克 · 日本 · 韓國 · 台灣 ｜ 前兩名晉級八強（邁阿密）</p>
+</header>
+
+<!-- OFFICIAL TIEBREAK RULES -->
+<div class="stitle">📋 官方平手判定規則（依序適用）</div>
+<div class="rule-box">
+  <ul class="rule-list">
+    <li>
+      <span class="rule-num">1</span>
+      <div>
+        <div><span class="rule-key">對戰直接成績（Head-to-Head）</span></div>
+        <div class="rule-note">兩隊平手時，直接對決勝者晉級。三隊以上平手時進入下一條件。</div>
+      </div>
+    </li>
+    <li>
+      <span class="rule-num">2</span>
+      <div>
+        <div><span class="rule-key">失分 ÷ 守備出局數（僅限平手隊伍之間的比賽）</span></div>
+        <div class="rule-note">⚠️ 非整場賽事統計！只算平手隊伍互打的比賽。1局＝3個守備出局數。數值越低越好。</div>
+      </div>
+    </li>
+    <li>
+      <span class="rule-num">3</span>
+      <div>
+        <div><span class="rule-key">責失分 ÷ 守備出局數（同上，只算平手隊伍間比賽）</span></div>
+        <div class="rule-note">責任失分（自責分）除以守備出局數，數值越低越好。</div>
+      </div>
+    </li>
+    <li>
+      <span class="rule-num">4</span>
+      <div>
+        <div><span class="rule-key">打擊率（平手隊伍之間的比賽）</span></div>
+        <div class="rule-note">數值越高越好。</div>
+      </div>
+    </li>
+    <li>
+      <span class="rule-num">5</span>
+      <div>
+        <div><span class="rule-key">抽籤（Drawing of Lots）</span></div>
+        <div class="rule-note">所有條件仍相同時，由 WBC 官員抽籤決定。</div>
+      </div>
+    </li>
+  </ul>
+</div>
+<p style="font-size:0.68rem;color:var(--muted);margin-bottom:4px;">⚠️ 本模擬器實作前兩條規則（對戰成績 + 失分÷守備出局數）。守備出局數以「局數 × 3」估算（未含殘局）。</p>
+
+<!-- STANDINGS -->
+<div class="stitle">目前積分榜（更新至 3/8）</div>
+<div class="tbl">
+  <div class="tbl-head">
+    <div>#</div><div>隊伍</div><div>勝</div><div>敗</div>
+    <div>得分</div><div>失分</div><div>得失差</div><div>全場得失比</div><div>狀態</div>
+  </div>
+  <div class="tbl-row">
+    <div class="rk top">1</div><div class="tc"><span class="fl">🇯🇵</span>日本</div>
+    <div class="sc w">2</div><div class="sc l">0</div>
+    <div class="sc">21</div><div class="sc">6</div><div class="sc">+15</div>
+    <div class="rat">3.50</div><div class="st"><span class="pill p-ok">✓ 確認晉級</span></div>
+  </div>
+  <div class="tbl-row">
+    <div class="rk top">2</div><div class="tc"><span class="fl">🇦🇺</span>澳洲</div>
+    <div class="sc w">2</div><div class="sc l">0</div>
+    <div class="sc">8</div><div class="sc">1</div><div class="sc">+7</div>
+    <div class="rat">8.00</div><div class="st"><span class="pill p-mb">待定</span></div>
+  </div>
+  <div class="tbl-row">
+    <div class="rk">3</div><div class="tc"><span class="fl">🇹🇼</span>台灣</div>
+    <div class="sc w">2</div><div class="sc l">2</div>
+    <div class="sc">19</div><div class="sc">17</div><div class="sc">+2</div>
+    <div class="rat">1.12</div><div class="st"><span class="pill p-mb">待定</span></div>
+  </div>
+  <div class="tbl-row">
+    <div class="rk">4</div><div class="tc"><span class="fl">🇰🇷</span>韓國</div>
+    <div class="sc w">1</div><div class="sc l">2</div>
+    <div class="sc">21</div><div class="sc">20</div><div class="sc">+1</div>
+    <div class="rat">1.05</div><div class="st"><span class="pill p-mb">待定</span></div>
+  </div>
+  <div class="tbl-row">
+    <div class="rk">5</div><div class="tc"><span class="fl">🇨🇿</span>捷克</div>
+    <div class="sc w">0</div><div class="sc l">3</div>
+    <div class="sc">5</div><div class="sc">28</div><div class="sc">-23</div>
+    <div class="rat">0.18</div><div class="st"><span class="pill p-out">✗ 淘汰</span></div>
+  </div>
+</div>
+<p style="font-size:0.66rem;color:var(--muted);margin-top:7px;">※ 日本對澳洲（3/8）、韓國對澳洲（3/9）、日本對捷克（3/9）尚未開打。得失比為全場統計，平手判定時僅計算平手隊伍間的比賽。</p>
+
+<!-- RESULTS -->
+<div class="stitle">比賽結果</div>
+<div class="rgrid">
+  <div class="rc"><div class="rmeta">3/5 · 第1輪</div><div class="rteams"><div class="rteam"><span class="rflag">🇦🇺</span><div class="rname">澳洲</div><div class="rscore w">3</div></div><div class="rvs">VS</div><div class="rteam"><span class="rflag">🇹🇼</span><div class="rname">台灣</div><div class="rscore l">0</div></div></div><div class="rbot"><span class="pdone">已完賽</span></div></div>
+  <div class="rc"><div class="rmeta">3/5 · 第1輪</div><div class="rteams"><div class="rteam"><span class="rflag">🇰🇷</span><div class="rname">韓國</div><div class="rscore w">11</div></div><div class="rvs">VS</div><div class="rteam"><span class="rflag">🇨🇿</span><div class="rname">捷克</div><div class="rscore l">4</div></div></div><div class="rbot"><span class="pdone">已完賽</span></div></div>
+  <div class="rc"><div class="rmeta">3/6 · 第2輪</div><div class="rteams"><div class="rteam"><span class="rflag">🇯🇵</span><div class="rname">日本</div><div class="rscore w">13</div></div><div class="rvs">VS</div><div class="rteam"><span class="rflag">🇹🇼</span><div class="rname">台灣</div><div class="rscore l">0</div></div></div><div class="rbot"><span class="pdone">已完賽</span></div></div>
+  <div class="rc"><div class="rmeta">3/6 · 第2輪</div><div class="rteams"><div class="rteam"><span class="rflag">🇦🇺</span><div class="rname">澳洲</div><div class="rscore w">5</div></div><div class="rvs">VS</div><div class="rteam"><span class="rflag">🇨🇿</span><div class="rname">捷克</div><div class="rscore l">1</div></div></div><div class="rbot"><span class="pdone">已完賽</span></div></div>
+  <div class="rc"><div class="rmeta">3/6 · 第2輪</div><div class="rteams"><div class="rteam"><span class="rflag">🇹🇼</span><div class="rname">台灣</div><div class="rscore w">14</div></div><div class="rvs">VS</div><div class="rteam"><span class="rflag">🇨🇿</span><div class="rname">捷克</div><div class="rscore l">0</div></div></div><div class="rbot"><span class="pdone">已完賽</span></div></div>
+  <div class="rc"><div class="rmeta">3/7 · 第3輪</div><div class="rteams"><div class="rteam"><span class="rflag">🇯🇵</span><div class="rname">日本</div><div class="rscore w">8</div></div><div class="rvs">VS</div><div class="rteam"><span class="rflag">🇰🇷</span><div class="rname">韓國</div><div class="rscore l">6</div></div></div><div class="rbot"><span class="pdone">已完賽</span></div></div>
+  <div class="rc"><div class="rmeta">3/8 · 第4輪 · 延長10局 🔥</div><div class="rteams"><div class="rteam"><span class="rflag">🇹🇼</span><div class="rname">台灣</div><div class="rscore w">5</div></div><div class="rvs">VS</div><div class="rteam"><span class="rflag">🇰🇷</span><div class="rname">韓國</div><div class="rscore l">4</div></div></div><div class="rbot"><span class="pdone">已完賽</span></div></div>
+  <div class="rc up"><div class="rmeta">3/8 · 第4輪</div><div class="rteams"><div class="rteam"><span class="rflag">🇯🇵</span><div class="rname">日本</div><div class="rscore" style="color:var(--muted)">?</div></div><div class="rvs">VS</div><div class="rteam"><span class="rflag">🇦🇺</span><div class="rname">澳洲</div><div class="rscore" style="color:var(--muted)">?</div></div></div><div class="rbot"><span class="pup">▶ 即將開打</span></div></div>
+  <div class="rc up"><div class="rmeta">3/9 · 第5輪 ⚡ 關鍵戰</div><div class="rteams"><div class="rteam"><span class="rflag">🇰🇷</span><div class="rname">韓國</div><div class="rscore" style="color:var(--muted)">?</div></div><div class="rvs">VS</div><div class="rteam"><span class="rflag">🇦🇺</span><div class="rname">澳洲</div><div class="rscore" style="color:var(--muted)">?</div></div></div><div class="rbot"><span class="pup">▶ 模擬主角</span></div></div>
+  <div class="rc up"><div class="rmeta">3/9 · 第5輪</div><div class="rteams"><div class="rteam"><span class="rflag">🇯🇵</span><div class="rname">日本</div><div class="rscore" style="color:var(--muted)">?</div></div><div class="rvs">VS</div><div class="rteam"><span class="rflag">🇨🇿</span><div class="rname">捷克</div><div class="rscore" style="color:var(--muted)">?</div></div></div><div class="rbot"><span class="pup">▶ 即將開打</span></div></div>
+</div>
+
+<!-- SIMULATOR -->
+<div class="stitle">🎮 韓國 vs 澳洲 晉級模擬器</div>
+<p style="font-size:0.75rem;color:var(--muted);margin-bottom:14px;line-height:1.65;">
+  依官方 WBC 規則計算。平手時先看對戰成績，再看<strong style="color:#aaccee">失分÷守備出局數（僅平手隊伍間比賽）</strong>。
+</p>
+
+<div class="simcard">
+  <div class="simtop">
+    <div class="simttl">🇰🇷 韓國 VS 澳洲 🇦🇺</div>
+    <div class="simnote">調整比分與假設條件 → 即時計算官方規則下的晉級結果</div>
+  </div>
+
+  <!-- Assumption panel -->
+  <div class="assume-row">
+    <div class="assume-item">
+      <div class="assume-label">假設：日本 vs 澳洲（3/8）</div>
+      <div class="assume-teams">🇯🇵 日本 vs 🇦🇺 澳洲</div>
+      <div class="assume-ctrl">
+        <button class="abtn active-jpn" id="btn-jpn-win" onclick="setAssume('jpnAus','jpn')">日本勝（假設）</button>
+        <button class="abtn" id="btn-aus-win-jpn" onclick="setAssume('jpnAus','aus')">澳洲勝</button>
+      </div>
+      <div style="font-size:0.62rem;color:var(--muted);margin-top:6px;" id="jpnAus-score-label">比分假設：日本 5 : 2 澳洲</div>
+      <div style="display:flex;gap:6px;margin-top:5px;align-items:center;">
+        <span style="font-size:0.62rem;color:var(--muted)">日本得分</span>
+        <button class="sbtn" style="width:24px;height:24px;font-size:0.8rem;" onclick="adjustAssume('jpnAus','w',-1)">−</button>
+        <span id="jpnAus-w" style="font-family:'JetBrains Mono',monospace;font-size:0.85rem;min-width:20px;text-align:center;">5</span>
+        <button class="sbtn" style="width:24px;height:24px;font-size:0.8rem;" onclick="adjustAssume('jpnAus','w',1)">+</button>
+        <span style="font-size:0.62rem;color:var(--muted);margin-left:4px;">失分</span>
+        <button class="sbtn" style="width:24px;height:24px;font-size:0.8rem;" onclick="adjustAssume('jpnAus','l',-1)">−</button>
+        <span id="jpnAus-l" style="font-family:'JetBrains Mono',monospace;font-size:0.85rem;min-width:20px;text-align:center;">2</span>
+        <button class="sbtn" style="width:24px;height:24px;font-size:0.8rem;" onclick="adjustAssume('jpnAus','l',1)">+</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main score control -->
+  <div class="score-row">
+    <div class="scoreteam">
+      <span class="stflag">🇰🇷</span>
+      <div class="stname">韓國</div>
+      <div class="sctrl">
+        <button class="sbtn" onclick="chg('kor',-1)">−</button>
+        <div class="snum" id="kor-sc">5</div>
+        <button class="sbtn" onclick="chg('kor',1)">+</button>
+      </div>
+    </div>
+    <div class="vsmid">VS</div>
+    <div class="scoreteam">
+      <span class="stflag">🇦🇺</span>
+      <div class="stname">澳洲</div>
+      <div class="sctrl">
+        <button class="sbtn" onclick="chg('aus',-1)">−</button>
+        <div class="snum" id="aus-sc">3</div>
+        <button class="sbtn" onclick="chg('aus',1)">+</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Result panel -->
+  <div class="rpanel">
+    <div class="rptitle">模擬後最終 C 組排名（官方規則）</div>
+    <div id="final-rows"></div>
+    <div class="tbdetail" id="tb-detail"></div>
+  </div>
+</div>
+
+</div><!-- /wrap -->
+
+<script>
+// ============================================================
+// 資料定義
+// ============================================================
+const NAMES = {JPN:'日本',AUS:'澳洲',KOR:'韓國',TPE:'台灣',CZE:'捷克'};
+const FLAGS = {JPN:'🇯🇵',AUS:'🇦🇺',KOR:'🇰🇷',TPE:'🇹🇼',CZE:'🇨🇿'};
+const TEAMS = ['JPN','AUS','KOR','TPE','CZE'];
+
+// 已完賽（勝隊, 敗隊, 勝分, 敗分, 局數）
+// 局數用於計算守備出局數 (innings * 3)
+const DONE = [
+  {w:'AUS',l:'TPE',ws:3, ls:0, inn:9 },
+  {w:'KOR',l:'CZE',ws:11,ls:4, inn:9 },
+  {w:'JPN',l:'TPE',ws:13,ls:0, inn:5 }, // 15分 mercy rule → 5局
+  {w:'AUS',l:'CZE',ws:5, ls:1, inn:9 },
+  {w:'TPE',l:'CZE',ws:14,ls:0, inn:5 }, // 14分 mercy rule → 5局
+  {w:'JPN',l:'KOR',ws:8, ls:6, inn:9 },
+  {w:'TPE',l:'KOR',ws:5, ls:4, inn:10}, // 延長10局
+];
+
+// 假設狀態
+let assume = {
+  jpnAus: { winner:'JPN', ws:5, ls:2, inn:9 },
+};
+
+let korSc = 5, ausSc = 3;
+
+function setAssume(key, winner) {
+  assume[key].winner = winner;
+  document.getElementById('btn-jpn-win').className = 'abtn' + (winner==='JPN'?' active-jpn':'');
+  document.getElementById('btn-aus-win-jpn').className = 'abtn' + (winner==='AUS'?' active-aus':'');
+  syncAssumeLabel(key);
+  calc();
+}
+function adjustAssume(key, side, d) {
+  if (side==='w') assume[key].ws = Math.max(0, assume[key].ws + d);
+  else            assume[key].ls = Math.max(0, assume[key].ls + d);
+  // auto-set winner based on score
+  if (assume[key].ws > assume[key].ls) assume[key].winner = 'JPN';
+  else if (assume[key].ls > assume[key].ws) assume[key].winner = 'AUS';
+  document.getElementById('btn-jpn-win').className = 'abtn' + (assume[key].winner==='JPN'?' active-jpn':'');
+  document.getElementById('btn-aus-win-jpn').className = 'abtn' + (assume[key].winner==='AUS'?' active-aus':'');
+  syncAssumeLabel(key);
+  calc();
+}
+function syncAssumeLabel(key) {
+  const a = assume[key];
+  document.getElementById('jpnAus-w').textContent = a.ws;
+  document.getElementById('jpnAus-l').textContent = a.ls;
+  const jpnSc = a.winner==='JPN' ? a.ws : a.ls;
+  const ausSc2 = a.winner==='AUS' ? a.ws : a.ls;
+  document.getElementById('jpnAus-score-label').textContent = `比分假設：日本 ${a.winner==='JPN'?a.ws:a.ls} : ${a.winner==='AUS'?a.ws:a.ls} 澳洲`;
+}
+
+function chg(t, d) {
+  if (t==='kor') { korSc = Math.max(0, korSc+d); document.getElementById('kor-sc').textContent=korSc; }
+  else           { ausSc = Math.max(0, ausSc+d); document.getElementById('aus-sc').textContent=ausSc; }
+  calc();
+}
+
+// ============================================================
+// 核心計算
+// ============================================================
+function calc() {
+  // 構建本場韓澳
+  const korWin = korSc > ausSc, ausWin = ausSc > korSc;
+  const KOR_AUS = korWin ? {w:'KOR',l:'AUS',ws:korSc,ls:ausSc,inn:9}
+                : ausWin ? {w:'AUS',l:'KOR',ws:ausSc,ls:korSc,inn:9}
+                : null;
+
+  // 假設：日本 vs 澳洲
+  const ja = assume.jpnAus;
+  const JPN_AUS = ja.winner==='JPN'
+    ? {w:'JPN',l:'AUS',ws:ja.ws,ls:ja.ls,inn:ja.inn}
+    : {w:'AUS',l:'JPN',ws:ja.ws,ls:ja.ls,inn:ja.inn};
+
+  // 假設：日本 vs 捷克（日本必勝，用固定值）
+  const JPN_CZE = {w:'JPN',l:'CZE',ws:8,ls:1,inn:9};
+
+  const allGames = [...DONE, JPN_AUS, JPN_CZE, ...(KOR_AUS?[KOR_AUS]:[])];
+
+  // 統計
+  const W={},L={},RS={},RA={};
+  // 平手隊伍間比賽的失分與出局數
+  // h2h_ra[A][B] = A 在對 B 比賽中的失分; h2h_outs[A][B] = 守備出局數
+  const H2H_RA={}, H2H_OUTS={}, H2H_W={};
+  TEAMS.forEach(t=>{
+    W[t]=0;L[t]=0;RS[t]=0;RA[t]=0;
+    H2H_RA[t]={};H2H_OUTS[t]={};H2H_W[t]={};
+  });
+
+  allGames.forEach(g=>{
+    const {w,l,ws,ls,inn} = g;
+    W[w]++;L[l]++;
+    RS[w]+=ws;RA[w]+=ls;
+    RS[l]+=ls;RA[l]+=ws;
+    // h2h: 守備出局數 = 攻守雙方各守 inn 局 = inn * 3 outs each
+    if(!H2H_RA[w][l]) { H2H_RA[w][l]=0; H2H_OUTS[w][l]=0; H2H_W[w][l]=0; }
+    if(!H2H_RA[l][w]) { H2H_RA[l][w]=0; H2H_OUTS[l][w]=0; H2H_W[l][w]=0; }
+    H2H_RA[w][l] += ls;       // w 守備時被打幾分（w的對手l得了ls分）
+    H2H_OUTS[w][l] += inn*3;  // w 守備出局數
+    H2H_RA[l][w] += ws;       // l 守備時被打幾分
+    H2H_OUTS[l][w] += inn*3;
+    H2H_W[w][l] = (H2H_W[w][l]||0)+1;
+  });
+
+  // 勝率排序，找出平手群組
+  const byWins = {};
+  TEAMS.forEach(t => {
+    const k = W[t];
+    if(!byWins[k]) byWins[k]=[];
+    byWins[k].push(t);
+  });
+
+  // 對每個平手群組內部排序（官方規則）
+  let ranked = [];
+  const winGroups = Object.keys(byWins).map(Number).sort((a,b)=>b-a);
+
+  winGroups.forEach(wk => {
+    const grp = byWins[wk];
+    if(grp.length===1){ ranked.push(grp[0]); return; }
+
+    // 群組內排序
+    const sorted = sortGroup(grp, H2H_W, H2H_RA, H2H_OUTS);
+    ranked = ranked.concat(sorted);
+  });
+
+  // 渲染排名
+  let html = '';
+  ranked.forEach((t,i)=>{
+    const pos=i+1, adv=pos<=2;
+    const r = RA[t]===0 ? '∞' : (RS[t]/RA[t]).toFixed(2);
+    html+=`<div class="rprow ${adv?'adv':'out'}">
+      <div class="rppos ${adv?'top':''}">${pos}</div>
+      <div class="rpflag">${FLAGS[t]}</div>
+      <div class="rpname">${NAMES[t]}</div>
+      <div class="rpwl">${W[t]}勝${L[t]}敗</div>
+      <div class="rprat">全場比率 ${r}</div>
+      <span class="rpbadge ${adv?'ok':'no'}">${adv?'✓ 晉級八強':'✗ 淘汰'}</span>
+    </div>`;
+  });
+  document.getElementById('final-rows').innerHTML = html;
+
+  // 詳細說明
+  renderExplain(ranked, W, L, KOR_AUS, H2H_W, H2H_RA, H2H_OUTS, byWins);
+}
+
+function sortGroup(grp, H2H_W, H2H_RA, H2H_OUTS) {
+  // 先看對戰記錄（只在兩隊平手時）
+  if(grp.length===2){
+    const [a,b]=grp;
+    const aw=H2H_W[a][b]||0, bw=H2H_W[b][a]||0;
+    if(aw!==bw) return aw>bw?[a,b]:[b,a];
+    // 失分/出局數（只算這兩隊之間）
+    const ra_a = tbRatio(a,grp,H2H_RA,H2H_OUTS);
+    const ra_b = tbRatio(b,grp,H2H_RA,H2H_OUTS);
+    return ra_a<=ra_b?[a,b]:[b,a];
+  }
+
+  // 三隊以上：直接用失分/出局數排（先不看頭對頭）
+  return [...grp].sort((a,b)=>{
+    // 1. 對戰記錄（複雜，簡化為淨勝場）
+    const aNet = grp.reduce((s,o)=>o!==a?s+(H2H_W[a][o]||0)-(H2H_W[o][a]||0):s, 0);
+    const bNet = grp.reduce((s,o)=>o!==b?s+(H2H_W[b][o]||0)-(H2H_W[o][b]||0):s, 0);
+    if(aNet!==bNet) return bNet-aNet;
+    // 2. 失分/出局數
+    const ra=tbRatio(a,grp,H2H_RA,H2H_OUTS);
+    const rb=tbRatio(b,grp,H2H_RA,H2H_OUTS);
+    return ra-rb;
+  });
+}
+
+// 計算 team 在 group 中的 失分÷守備出局數
+function tbRatio(team, group, H2H_RA, H2H_OUTS) {
+  let totalRA=0, totalOuts=0;
+  group.forEach(opp=>{
+    if(opp===team) return;
+    totalRA   += H2H_RA[team][opp]   || 0;
+    totalOuts += H2H_OUTS[team][opp] || 0;
+  });
+  if(totalOuts===0) return 0;
+  return totalRA/totalOuts;
+}
+
+function renderExplain(ranked, W, L, KOR_AUS, H2H_W, H2H_RA, H2H_OUTS, byWins) {
+  let msg = '';
+
+  if(!KOR_AUS){
+    msg = `<span class="warn">⚠️ 目前設定為平局（${korSc}:${ausSc}）。WBC 不允許平局，請調整為有分出勝負的比分。</span>`;
+    document.getElementById('tb-detail').innerHTML = msg;
+    return;
+  }
+
+  const korWin = KOR_AUS.w==='KOR';
+  const ausWin = KOR_AUS.w==='AUS';
+  const winner = ranked[0], second = ranked[1];
+
+  if(korWin){
+    // 韓勝澳 → 最終：JPN 3W, KOR 2W, TPE 2W, AUS 1W, CZE 0W
+    // KOR 與 TPE 同為 2勝 → 平手判定
+    // 對戰：TPE 5:4 勝 KOR → TPE 頭對頭勝出
+    const tpeKorH2H = H2H_W['TPE']['KOR']||0;
+    const korTpeH2H = H2H_W['KOR']['TPE']||0;
+    const ra_tpe = tbRatio('TPE',['TPE','KOR'],H2H_RA,H2H_OUTS);
+    const ra_kor = tbRatio('KOR',['TPE','KOR'],H2H_RA,H2H_OUTS);
+
+    msg = `
+      <strong>🇰🇷 韓國勝澳洲</strong>（${korSc}:${ausSc}）<br>
+      最終勝場：日本 <strong>3W</strong>、台灣 <strong>2W</strong>、韓國 <strong>2W</strong>、澳洲 <strong>1W</strong>、捷克 <strong>0W</strong><br><br>
+      📌 <strong>台灣 vs 韓國 平手判定（同為 2勝）：</strong><br>
+      第一條件（對戰成績）：台灣 ${tpeKorH2H>0?'<span class="good">1勝0敗 ✓ 台灣晉級</span>':'0勝1敗'} vs 韓國 ${korTpeH2H>0?'1勝0敗':'0勝'}<br>
+      → <strong class="good">台灣以 5:4 直接勝韓，頭對頭成績優先，台灣晉級。</strong><br>
+      韓國無論韓澳場比分大小皆被淘汰（除非形成三隊並列再看第二條件）。<br><br>
+      <table class="tbtbl">
+        <tr><th>隊伍</th><th>對台/韓比賽<br>失分</th><th>守備出局數</th><th>失分÷出局數</th><th>頭對頭</th></tr>
+        <tr>
+          <td>${FLAGS['TPE']} 台灣</td>
+          <td class="${H2H_RA['TPE']['KOR']<=H2H_RA['KOR']['TPE']?'best':'worst'}">${H2H_RA['TPE']['KOR']||0}</td>
+          <td>${H2H_OUTS['TPE']['KOR']||0}</td>
+          <td class="best">${ra_tpe.toFixed(4)}</td>
+          <td class="best">勝 (5:4)</td>
+        </tr>
+        <tr>
+          <td>${FLAGS['KOR']} 韓國</td>
+          <td class="${H2H_RA['KOR']['TPE']<=H2H_RA['TPE']['KOR']?'best':'worst'}">${H2H_RA['KOR']['TPE']||0}</td>
+          <td>${H2H_OUTS['KOR']['TPE']||0}</td>
+          <td class="worst">${ra_kor.toFixed(4)}</td>
+          <td class="worst">敗 (4:5)</td>
+        </tr>
+      </table>`;
+
+  } else {
+    // 澳勝韓 → JPN 3W, AUS 3W, TPE 2W, KOR 1W, CZE 0W
+    // 台灣 2W → 第三，淘汰
+    const ra_jpn = tbRatio('JPN',['JPN','AUS'],H2H_RA,H2H_OUTS);
+    const ra_aus = tbRatio('AUS',['JPN','AUS'],H2H_RA,H2H_OUTS);
+
+    msg = `
+      <strong>🇦🇺 澳洲勝韓國</strong>（${ausSc}:${korSc}）<br>
+      最終勝場：日本 <strong>3W</strong>、澳洲 <strong>3W</strong>、台灣 <strong>2W</strong>、韓國 <strong>1W</strong>、捷克 <strong>0W</strong><br><br>
+      📌 <strong>日本 vs 澳洲 同為 3勝 平手判定：</strong><br>`;
+
+    // 日本澳洲頭對頭
+    const jpnAusH2H = H2H_W['JPN']['AUS']||0;
+    const ausJpnH2H = H2H_W['AUS']['JPN']||0;
+    if(jpnAusH2H>ausJpnH2H){
+      msg += `第一條件（對戰成績）：日本直接擊敗澳洲 → <span class="good">日本第一名</span>，澳洲第二名。<br>`;
+    } else if(ausJpnH2H>jpnAusH2H){
+      msg += `第一條件（對戰成績）：澳洲直接擊敗日本 → <span class="good">澳洲第一名</span>，日本第二名。<br>`;
+    } else {
+      msg += `第一條件（對戰成績）：無直接對決記錄，進入第二條件。<br>`;
+      msg += `第二條件（失分÷守備出局數，只算互打）：日本 ${ra_jpn.toFixed(4)} vs 澳洲 ${ra_aus.toFixed(4)}<br>`;
+      msg += ra_jpn<=ra_aus
+        ? `→ <span class="good">日本失分率較低，日本第一名。</span><br>`
+        : `→ <span class="good">澳洲失分率較低，澳洲第一名。</span><br>`;
+    }
+
+    msg += `<br><span class="bad">🇹🇼 台灣（2勝2敗）位居第三，澳洲晉級後台灣淘汰。</span><br><br>
+      <table class="tbtbl">
+        <tr><th>隊伍</th><th>互打失分</th><th>守備出局數</th><th>失分÷出局數</th><th>結果</th></tr>
+        <tr>
+          <td>${FLAGS['JPN']} 日本</td>
+          <td>${H2H_RA['JPN']['AUS']||0}</td>
+          <td>${H2H_OUTS['JPN']['AUS']||0}</td>
+          <td class="${ra_jpn<=ra_aus?'best':'worst'}">${ra_jpn.toFixed(4)}</td>
+          <td class="${jpnAusH2H>ausJpnH2H?'best':'lo'}">${jpnAusH2H>ausJpnH2H?'H2H 勝 ✓':'—'}</td>
+        </tr>
+        <tr>
+          <td>${FLAGS['AUS']} 澳洲</td>
+          <td>${H2H_RA['AUS']['JPN']||0}</td>
+          <td>${H2H_OUTS['AUS']['JPN']||0}</td>
+          <td class="${ra_aus<ra_jpn?'best':'worst'}">${ra_aus.toFixed(4)}</td>
+          <td class="${ausJpnH2H>jpnAusH2H?'best':'lo'}">${ausJpnH2H>jpnAusH2H?'H2H 勝 ✓':'—'}</td>
+        </tr>
+      </table>`;
+  }
+
+  document.getElementById('tb-detail').innerHTML = msg;
+}
+
+// 初始化
+syncAssumeLabel('jpnAus');
+calc();
+</script>
+</body>
+</html>
